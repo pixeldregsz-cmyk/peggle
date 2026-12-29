@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Atlantis — Lantea</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#04141d;font-family:-apple-system,sans-serif}canvas{display:block}#hud{position:fixed;top:12px;left:12px;right:12px;color:#dff4ff;background:rgba(0,24,38,.55);padding:10px 14px;border-radius:14px;font-size:15px;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js","three-waterworks":"https://cdn.jsdelivr.net/npm/three-waterworks/lib/index.js","three-waterworks/start":"https://cdn.jsdelivr.net/npm/three-waterworks/lib/start.js"}}</script>
+</head><body><div id="hud">Dialing Lantea…</div>
+<script type="module">
+const hud=document.getElementById('hud');
+try{
+ const THREE=await import('three');
+ const {startOcean}=await import('three-waterworks/start');
+ const ocean=await startOcean({look:'tropical',quality:'medium'});
+ ocean.renderer.setSize(innerWidth,innerHeight);
+ ocean.renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ document.body.appendChild(ocean.renderer.domElement);
+ const scene=ocean.scene;
+ scene.fog=new THREE.Fog(0x9fc8d8,120,420);
+ const city=new THREE.Group();
+ const hullMat=new THREE.MeshStandardMaterial({color:0x8fa3ad,roughness:.55,metalness:.35});
+ const darkMat=new THREE.MeshStandardMaterial({color:0x4c606c,roughness:.6,metalness:.3});
+ const glowMat=new THREE.MeshBasicMaterial({color:0x7fe7ff});
+ // central platform + piers (Atlantis snowflake)
+ const disc=new THREE.Mesh(new THREE.CylinderGeometry(26,30,3,6),darkMat); disc.position.y=1.2; city.add(disc);
+ for(let i=0;i<6;i++){
+   const a=i*Math.PI/3;
+   const pier=new THREE.Mesh(new THREE.BoxGeometry(34,2.4,7),hullMat);
+   pier.position.set(Math.cos(a)*38,1.0,Math.sin(a)*38); pier.rotation.y=-a; city.add(pier);
+   const tip=new THREE.Mesh(new THREE.CylinderGeometry(4.5,6,5,6),darkMat);
+   tip.position.set(Math.cos(a)*54,2.2,Math.sin(a)*54); city.add(tip);
+ }
+ // towers: central spire + ring
+ function tower(x,z,h,r){
+   const t=new THREE.Mesh(new THREE.CylinderGeometry(r*.55,r,h,6),hullMat);
+   t.position.set(x,h/2+2.4,z); city.add(t);
+   const cap=new THREE.Mesh(new THREE.ConeGeometry(r*.7,r*2.2,6),darkMat);
+   cap.position.set(x,h+2.4+r*1.1,z); city.add(cap);
+   const win=new THREE.Mesh(new THREE.BoxGeometry(r*.5,h*.7,.12),glowMat);
+   win.position.set(x,h/2+2.4,z+r*.62); city.add(win);
+ }
+ tower(0,0,34,4.2);
+ for(let i=0;i<6;i++){const a=i*Math.PI/3+.5;tower(Math.cos(a)*13,Math.sin(a)*13,17+((i*7)%9),2.4);}
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;tower(Math.cos(a)*21,Math.sin(a)*21,8+((i*5)%7),1.6);}
+ // gate ring on a pier
+ const gate=new THREE.Mesh(new THREE.TorusGeometry(3.2,.45,10,40),darkMat);
+ gate.position.set(0,6,42); city.add(gate);
+ const puddle=new THREE.Mesh(new THREE.CircleGeometry(2.9,40),new THREE.MeshBasicMaterial({color:0x54c8ff,transparent:true,opacity:.75,side:THREE.DoubleSide}));
+ puddle.position.copy(gate.position); city.add(puddle);
+ scene.add(city);
+ const sun=new THREE.DirectionalLight(0xfff2dd,2.6); sun.position.set(60,80,30); scene.add(sun);
+ scene.add(new THREE.HemisphereLight(0xbfe3f2,0x1c3a44,1.1));
+ const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,1500);
+ let yaw=.6,pitch=.32,dist=95,dragging=false,lx=0,ly=0;
+ addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY});
+ addEventListener('pointerup',()=>dragging=false);
+ addEventListener('pointermove',e=>{if(dragging){yaw+=(e.clientX-lx)*.006;pitch=Math.max(.08,Math.min(1.1,pitch+(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY;}});
+ addEventListener('wheel',e=>{dist=Math.max(45,Math.min(180,dist+e.deltaY*.05))});
+ hud.textContent='Atlantis · Lantea ('+ocean.backend+') · drag to orbit';
+ let last=performance.now();
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+   if(!dragging)yaw+=dt*.03;
+   camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);
+   camera.lookAt(0,7,0);
+   puddle.material.opacity=.6+Math.sin(now*.004)*.18;
+   ocean.update(dt);ocean.renderer.render(scene,camera);
+   requestAnimationFrame(frame);}
+ requestAnimationFrame(frame);
+}catch(e){hud.textContent='Could not start Atlantis: '+e.message;}
+</script></body></html>
