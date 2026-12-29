@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Water Test</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#06222e;font-family:-apple-system,sans-serif}canvas{display:block}#hud{position:fixed;top:12px;left:12px;right:12px;color:#fff;background:rgba(0,20,30,.55);padding:10px 14px;border-radius:14px;font-size:15px;line-height:1.4;pointer-events:none}#btns{position:fixed;bottom:18px;left:0;right:0;display:flex;gap:10px;justify-content:center}button{font-size:17px;padding:12px 20px;border-radius:999px;border:0;background:rgba(255,255,255,.9);color:#04303f;font-weight:600}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/","three-waterworks":"https://cdn.jsdelivr.net/npm/three-waterworks/lib/index.js","three-waterworks/start":"https://cdn.jsdelivr.net/npm/three-waterworks/lib/start.js"}}</script>
+</head><body><div id="hud">Loading water…</div><div id="btns"><button data-look="tropical">Tropical</button><button data-look="sunset">Sunset</button><button data-look="storm">Storm</button></div>
+<script type="module">
+const hud=document.getElementById('hud');
+try{
+ const THREE=await import('three');
+ const {startOcean}=await import('three-waterworks/start');
+ const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,2000);
+ camera.position.set(0,4,14); camera.lookAt(0,1,0);
+ let current=null, yaw=0;
+ async function build(l){
+   if(current){await current.dispose(); current.renderer.domElement.remove();}
+   current=await startOcean({look:l,quality:'medium'});
+   current.renderer.setSize(innerWidth,innerHeight);
+   current.renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+   document.body.appendChild(current.renderer.domElement);
+   hud.textContent='Water running ('+current.backend+'): '+l+' · drag to look';
+ }
+ await build('tropical');
+ let last=performance.now(),dragging=false,lx=0;
+ addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX});
+ addEventListener('pointerup',()=>dragging=false);
+ addEventListener('pointermove',e=>{if(dragging){yaw+=(e.clientX-lx)*0.005;lx=e.clientX;}});
+ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+   camera.position.set(Math.sin(yaw)*14,4,Math.cos(yaw)*14);camera.lookAt(0,1,0);
+   if(current){current.update(dt);current.renderer.render(current.scene,camera);}
+   requestAnimationFrame(frame);}
+ requestAnimationFrame(frame);
+ document.querySelectorAll('button').forEach(b=>b.onclick=()=>build(b.dataset.look));
+}catch(e){hud.textContent='Could not start water on this browser: '+e.message;}
+</script></body></html>
