@@ -11,12 +11,13 @@ body{margin:0;background:#0a0618;color:#fff;font-family:Archivo,system-ui,sans-s
 canvas{display:block;touch-action:none}
 #msg{position:fixed;top:56px;left:50%;transform:translateX(-50%);font-size:26px;font-weight:bold;
  color:#ffd75e;text-shadow:0 0 18px #ff9d2e,0 2px 0 #7a3c00;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#fire{position:fixed;bottom:14px;right:14px;background:linear-gradient(#ff9d2e,#e06c00);color:#fff;border:2px solid #ffd75e;border-radius:24px;padding:12px 22px;font-family:Archivo,sans-serif;font-weight:900;font-size:16px;box-shadow:0 0 18px #ff9d2e66;z-index:5}
 #btn{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:linear-gradient(#ff9d2e,#e06c00);
  color:#fff;border:2px solid #ffd75e;border-radius:24px;padding:10px 26px;font-family:Archivo,system-ui,sans-serif;font-size:16px;
  box-shadow:0 0 18px #ff9d2e66;display:none}
 </style></head><body>
 <div id="bar"><b>SILVERBACK PEGGLE</b><span class="stat">GOLD <span id="orange">0</span></span><span class="stat">SCORE <span id="score">0</span></span><span class="stat">BEST <span id="best">0</span></span><span class="stat">BALLS <span id="balls">10</span></span></div>
-<canvas id="c"></canvas><div id="msg"></div><button id="btn">New Board</button>
+<canvas id="c"></canvas><div id="msg"></div><button id="btn">New Board</button><button id="fire">FIRE</button>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H;function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight-46}addEventListener('resize',rs);rs();
@@ -49,15 +50,18 @@ let bucketX=0,bucketDir=1;
 function shoot(){
  if(ball||balls<=0)return;
  balls--;combo=0;updateBar();
- ball={x:W/2,y:34,vx:Math.cos(aim)*7.4,vy:Math.sin(aim)*7.4,r:10,trail:[]};
+ ball={x:W/2,y:34,vx:Math.cos(aim)*7.4,vy:Math.sin(aim)*7.4,r:10,trail:[],rest:0,age:0};
 }
-cv.addEventListener('pointermove',e=>{
- if(ball)return;
- const dx=e.clientX-W/2,dy=e.clientY-34;
- aim=Math.atan2(dy,dx);
- if(aim<0.25)aim=0.25;if(aim>Math.PI-0.25)aim=Math.PI-0.25;
-});
-cv.addEventListener('pointerup',e=>{if(!ball)shoot()});
+let aiming=false,aimMoved=false;
+function setAim(e){if(ball)return;const r=cv.getBoundingClientRect();
+ const dx=(e.clientX-r.left)-W/2,dy=(e.clientY-r.top)-34;
+ if(Math.hypot(dx,dy)<8)return;
+ aim=Math.atan2(dy,dx);aim=Math.max(0.25,Math.min(Math.PI-0.25,aim));aimMoved=true;}
+cv.addEventListener('pointerdown',e=>{aiming=true;aimMoved=false;cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);setAim(e);e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(aiming||e.pointerType==='mouse')setAim(e)});
+cv.addEventListener('pointerup',e=>{if(aiming){setAim(e);aiming=false;if(!ball&&aimMoved)shoot()}});
+cv.addEventListener('pointercancel',()=>aiming=false);
+document.getElementById('fire').onclick=()=>{if(!ball)shoot()};
 document.getElementById('btn').onclick=()=>{balls=10;score=0;level++;
  document.getElementById('btn').style.display='none';board();msg('Level '+level+' — clear the orange!')};
 function step(){
@@ -65,6 +69,12 @@ function step(){
  bucketX+=bucketDir*2.2*dt;
  if(bucketX>W*0.42||bucketX<-W*0.42)bucketDir*=-1;
  if(ball){
+  ball.age+=dt;
+  // anti-settle: never balance on a lantern
+  const spd=Math.hypot(ball.vx,ball.vy);
+  if(spd<0.9&&ball.age>20){ball.rest+=dt;
+    if(ball.rest>18){ball.vx+=(Math.random()<.5?-1:1)*(1.1+Math.random()*0.9);ball.vy-=0.6;ball.rest=0;}}
+  else ball.rest=0;
   ball.vy+=0.22*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
   ball.trail.push({x:ball.x,y:ball.y});if(ball.trail.length>16)ball.trail.shift();
   if(ball.x<ball.r){ball.x=ball.r;ball.vx*=-0.82}
@@ -76,6 +86,7 @@ function step(){
      ball.x=p.x+nx*min;ball.y=p.y+ny*min;
      const dot=ball.vx*nx+ball.vy*ny;
      ball.vx=(ball.vx-2*dot*nx)*0.86;ball.vy=(ball.vy-2*dot*ny)*0.86;
+     if(Math.abs(nx)<0.35&&ny<0&&Math.hypot(ball.vx,ball.vy)<2.2){ball.vx+=(nx>=0?1:-1)*(0.9+Math.random()*0.7);}
      if(!p.hit){p.hit=true;p.glow=1;
        combo++;const mult=combo>=8?4:combo>=5?3:combo>=3?2:1;score+=(p.orange?100:10)*mult;if(mult>1&&combo%3===0)msg('COMBO x'+mult+' — '+combo+' lanterns',900);
        burst(p.x,p.y,p.orange?'#ff9d2e':'#4db8ff',p.orange?22:10);
@@ -145,8 +156,8 @@ function draw(t){
  else{ctx.font='17px serif';ctx.textAlign='center';ctx.fillText('SB',W/2,40)}
  if(!ball&&balls>0){ // aim dots
   let x=W/2+Math.cos(aim)*46,y=34+Math.sin(aim)*46,vx=Math.cos(aim)*7.4,vy=Math.sin(aim)*7.4;
-  for(let i=0;i<26;i++){vy+=0.22;x+=vx;y+=vy;
-   if(i%2===0){ctx.globalAlpha=1-i/26;ctx.fillStyle='#fff';
+  for(let i=0;i<30;i++){vy+=0.22;x+=vx;y+=vy;
+   if(i%2===0){ctx.globalAlpha=1-i/30;ctx.fillStyle='#fff';
      ctx.beginPath();ctx.arc(x,y,3.2-i*.07,0,7);ctx.fill()}}
   ctx.globalAlpha=1;
  }
@@ -197,4 +208,4 @@ function draw(t){
 window._sb=new Image();window._sb.src='silverback.webp';window._bg=new Image();window._bg.src='bg.webp';
 board();msg('Old silver. Gold teeth. Clear the gold lanterns!',2800);
 requestAnimationFrame(draw);
-</script><!-- peggle-nightmarket-v2 --></body></html>
+</script><!-- peggle-nightmarket-v3-aim-antisetttle --></body></html>
