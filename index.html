@@ -26,15 +26,26 @@ for(let i=0;i<90;i++)stars.push({x:Math.random(),y:Math.random(),s:Math.random()
 function board(){
  pegs=[];ball=null;particles=[];
  // lantern-festival arcs: three swags + a moon ring
- for(let s=0;s<3;s++){const y0=H*(0.2+s*0.21),n=11-s;
+ // v4: peg count scales with width so spacing stays >=44px. At phone width
+ // the old fixed 11/10/9 rows spaced lanterns ~33px apart -- less than
+ // ball+peg diameter (39px) -- sealing each row into a solid barrier the
+ // ball could never pass, only hop pocket to pocket along the top.
+ const baseN=Math.max(7,Math.min(11,Math.floor(W*0.86/44)+1));
+ // rows and ring spaced so no two lanterns sit closer than ~44px anywhere:
+ // the old ring overlapped the swags (pegs 10px apart = pocket factory)
+ for(let s=0;s<3;s++){const y0=H*(s<2?0.16+s*0.15:0.66),n=Math.max(6,baseN-s);
   for(let i=0;i<n;i++){const tt=i/(n-1);
-   const x=W*(0.07+0.86*tt),y=y0+Math.sin(tt*Math.PI)*H*0.075;
+   const x=W*(0.07+0.86*tt),y=y0+Math.sin(tt*Math.PI)*H*0.06;
    pegs.push({x,y,r:9.5,orange:false,hit:false,glow:0});}}
- for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
-   pegs.push({x:W/2+Math.cos(a)*W*0.2,y:H*0.55+Math.sin(a)*H*0.11,r:9.5,orange:false,hit:false,glow:0});}
- pegs.push({x:W/2,y:H*0.55,r:10.5,orange:false,hit:false,glow:0});
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;
+   pegs.push({x:W/2+Math.cos(a)*W*0.17,y:H*0.515+Math.sin(a)*H*0.085,r:9.5,orange:false,hit:false,glow:0});}
+ pegs.push({x:W/2,y:H*0.515,r:10.5,orange:false,hit:false,glow:0});
  const shuffled=[...pegs].sort(()=>Math.random()-.5);
  shuffled.slice(0,14).forEach(p=>p.orange=true);
+ // mutated-bug sprites: blue variants for normal pegs, gold for gold pegs
+ let bi=Math.floor(Math.random()*6),gi=Math.floor(Math.random()*4);
+ for(const p of pegs){p.bug=p.orange?(gi++%4):(bi++%6);
+  p.flip=Math.random()<.5?-1:1;p.phase=Math.random()*6.28;}
  updateBar();
 }
 function updateBar(){
@@ -50,7 +61,7 @@ let bucketX=0,bucketDir=1;
 function shoot(){
  if(ball||balls<=0)return;
  balls--;combo=0;updateBar();
- ball={x:W/2,y:34,vx:Math.cos(aim)*7.4,vy:Math.sin(aim)*7.4,r:10,trail:[],rest:0,age:0};
+ ball={x:W/2,y:34,vx:Math.cos(aim)*7.4,vy:Math.sin(aim)*7.4,r:10,trail:[],age:0,t:0,hist:[],escapes:0,rollDir:0,rollT:0};
 }
 let aiming=false,aimMoved=false;
 function setAim(e){if(ball)return;const r=cv.getBoundingClientRect();
@@ -63,42 +74,90 @@ cv.addEventListener('pointerup',e=>{if(aiming){setAim(e);aiming=false;if(!ball&&
 cv.addEventListener('pointercancel',()=>aiming=false);
 document.getElementById('fire').onclick=()=>{if(!ball)shoot()};
 document.getElementById('btn').onclick=()=>{balls=10;score=0;level++;
- document.getElementById('btn').style.display='none';board();msg('Level '+level+' — clear the orange!')};
-function step(){
- const dt=slowmo;
+ document.getElementById('btn').style.display='none';board();msg('Level '+level+' — clear the gold bugs!')};
+
+// --- physics core v4 (pure, no DOM; units = px per 1/60s frame) ---
+// v3 bug: every contact frame multiplied the WHOLE velocity by 0.86, so
+// tangential roll-off died in a few frames and the ball settled into the
+// stable saddle between two lanterns; the anti-settle kick (<=2.0) was
+// weaker than the saddle depth and got damped away. Fix: restitution on
+// the normal component only, inelastic resting contact, substeps,
+// symmetry-breaking roll-off, displacement-based stuck escape.
+const GRAV=0.22;
+function physStep(b,pegs,W,H,dt){
+ const hits=[];let escaped=false;
+ b.age+=dt;b.t=(b.t||0)+dt;
+ const spd0=Math.hypot(b.vx,b.vy);
+ let n=Math.max(2,Math.ceil(spd0*dt/4));if(n>24)n=24; // substep: <=4px per move, no tunneling
+ const h=dt/n;
+ let contact=false,topNx=0,topNy=0;
+ for(let s=0;s<n;s++){
+  b.vy+=GRAV*h;b.x+=b.vx*h;b.y+=b.vy*h;
+  if(b.x<b.r){b.x=b.r;if(b.vx<0)b.vx*=-0.82}
+  if(b.x>W-b.r){b.x=W-b.r;if(b.vx>0)b.vx*=-0.82}
+  for(let pass=0;pass<2;pass++)for(const p of pegs){
+   const dx=b.x-p.x,dy=b.y-p.y,min=b.r+p.r,d2=dx*dx+dy*dy;
+   if(d2>=min*min)continue;
+   let d=Math.sqrt(d2),nx,ny;
+   if(d<0.001){nx=0;ny=-1}else{nx=dx/d;ny=dy/d}
+   b.x=p.x+nx*min;b.y=p.y+ny*min;
+   const vn=b.vx*nx+b.vy*ny;
+   if(vn<0){ // only resolve when approaching; never reflect a separating ball back in
+    const e=vn<-1.6?0.82:0; // bounce on normal only; resting contact inelastic, no micro-jitter
+    b.vx-=(1+e)*vn*nx;b.vy-=(1+e)*vn*ny;
+    const tx=-ny,ty=nx,vt=b.vx*tx+b.vy*ty,f=vt*(1-Math.pow(0.985,h)); // light tangential friction
+    b.vx-=f*tx;b.vy-=f*ty;
+   }
+   contact=true;if(ny<topNy){topNy=ny;topNx=nx}
+   if(!p.hit&&pass===0)hits.push(p);
+  }
+ }
+ // roll-off: balanced on a lantern top with no tangential speed -> break
+ // symmetry with a gentle escalating sideways acceleration until it rolls
+ const spd=Math.hypot(b.vx,b.vy);
+ if(contact&&topNy<-0.3&&spd<1.6){
+  if(!b.rollDir)b.rollDir=topNx>0.05?1:topNx<-0.05?-1:(Math.random()<.5?-1:1);
+  b.rollT=(b.rollT||0)+dt;
+  b.vx+=b.rollDir*(0.05+Math.min(0.13,b.rollT*0.004))*dt;
+ }else{b.rollT=0;if(spd>2.5)b.rollDir=0}
+ // stuck detection by displacement over ~0.75s (pocket/saddle/wedge):
+ // escalating escape hop that clears the saddle depth (~10px) with margin
+ if(!b.hist)b.hist=[];
+ b.hist.push({x:b.x,y:b.y,t:b.t});
+ while(b.hist.length&&b.t-b.hist[0].t>50)b.hist.shift();
+ const old=b.hist[0];
+ if(b.age>80&&old&&b.t-old.t>=45&&b.y<H-90){
+  let maxD=0;for(const q of b.hist)maxD=Math.max(maxD,Math.hypot(q.x-old.x,q.y-old.y));
+  if(maxD<8){
+   b.escapes=(b.escapes||0)+1;
+   b.escDir=b.escDir?-b.escDir:(Math.random()<.5?-1:1);
+   const k=Math.min(b.escapes-1,3);
+   b.vx=b.escDir*(2.3+0.6*k);b.vy=-(3.1+0.5*k);
+   b.hist=[];b.rollDir=0;escaped=true;
+  }
+ }
+ return{hits,escaped};
+}
+function step(dtFrames){
+ const dt=dtFrames*slowmo;
  bucketX+=bucketDir*2.2*dt;
  if(bucketX>W*0.42||bucketX<-W*0.42)bucketDir*=-1;
  if(ball){
-  ball.age+=dt;
-  // anti-settle: never balance on a lantern
-  const spd=Math.hypot(ball.vx,ball.vy);
-  if(spd<0.9&&ball.age>20){ball.rest+=dt;
-    if(ball.rest>18){ball.vx+=(Math.random()<.5?-1:1)*(1.1+Math.random()*0.9);ball.vy-=0.6;ball.rest=0;}}
-  else ball.rest=0;
-  ball.vy+=0.22*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+  const res=physStep(ball,pegs,W,H,dt);
   ball.trail.push({x:ball.x,y:ball.y});if(ball.trail.length>16)ball.trail.shift();
-  if(ball.x<ball.r){ball.x=ball.r;ball.vx*=-0.82}
-  if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx*=-0.82}
-  for(const p of pegs){
-   const dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy),min=ball.r+p.r;
-   if(d<min&&d>0){
-     const nx=dx/d,ny=dy/d;
-     ball.x=p.x+nx*min;ball.y=p.y+ny*min;
-     const dot=ball.vx*nx+ball.vy*ny;
-     ball.vx=(ball.vx-2*dot*nx)*0.86;ball.vy=(ball.vy-2*dot*ny)*0.86;
-     if(Math.abs(nx)<0.35&&ny<0&&Math.hypot(ball.vx,ball.vy)<2.2){ball.vx+=(nx>=0?1:-1)*(0.9+Math.random()*0.7);}
-     if(!p.hit){p.hit=true;p.glow=1;
-       combo++;const mult=combo>=8?4:combo>=5?3:combo>=3?2:1;score+=(p.orange?100:10)*mult;if(mult>1&&combo%3===0)msg('COMBO x'+mult+' — '+combo+' lanterns',900);
-       burst(p.x,p.y,p.orange?'#ff9d2e':'#4db8ff',p.orange?22:10);
-       if(p.orange&&pegs.filter(q=>q.orange&&!q.hit).length===0){slowmo=0.22;shake=7;
-         msg('EXTREME FEVER!',2600);score+=5000;}
-       updateBar();
-     }
+  if(res.escaped)burst(ball.x,ball.y,'#ffd75e',10);
+  for(const p of res.hits){
+   if(!p.hit){p.hit=true;p.glow=1;
+     combo++;const mult=combo>=8?4:combo>=5?3:combo>=3?2:1;score+=(p.orange?100:10)*mult;if(mult>1&&combo%3===0)msg('COMBO x'+mult+' — '+combo+' bugs',900);
+     burst(p.x,p.y,p.orange?'#ff9d2e':'#4db8ff',p.orange?22:10);
+     if(p.orange&&pegs.filter(q=>q.orange&&!q.hit).length===0){slowmo=0.22;shake=7;
+       msg('EXTREME FEVER!',2600);score+=5000;}
+     updateBar();
    }
   }
-  if(ball.y>H-64){ // bucket zone
+  if(ball.y>H-64||ball.age>1500){ // bucket zone, or 25s failsafe: a ball can never soft-lock the board
    const bx=W/2+bucketX;
-   if(Math.abs(ball.x-bx)<52){balls++;score+=250;msg('Free ball!');burst(bx,H-58,'#ffd75e',26)}
+   if(ball.y>H-64&&Math.abs(ball.x-bx)<52){balls++;score+=250;msg('Free ball!');burst(bx,H-58,'#ffd75e',26)}
    ball=null;slowmo=1;
    pegs=pegs.filter(p=>!p.hit);
    updateBar();
@@ -161,26 +220,35 @@ function draw(t){
      ctx.beginPath();ctx.arc(x,y,3.2-i*.07,0,7);ctx.fill()}}
   ctx.globalAlpha=1;
  }
- // pegs
+ // pegs: mutated bugs (painted sprites; gold bugs are the targets)
  for(const p of pegs){
-  const sway=Math.sin(t*.0022+p.x*.05+p.y*.03)*1.6;
-  const lx=p.x+sway;
-  ctx.strokeStyle='#00000088';ctx.lineWidth=1.2;ctx.beginPath();
-  ctx.moveTo(p.x,p.y-p.r-9);ctx.lineTo(lx,p.y-p.r+1);ctx.stroke();
-  const base=p.orange?'#ff8c1a':'#3fa9d9';
-  ctx.shadowColor=p.hit?'#ffffff':base;ctx.shadowBlur=p.hit?30:(p.orange?19:11);
-  const pg=ctx.createRadialGradient(lx-3,p.y-3,1,lx,p.y,p.r+3);
-  pg.addColorStop(0,'#fffbe8');pg.addColorStop(.4,p.hit?'#ffe9a8':base);
-  pg.addColorStop(1,p.hit?'#ffb347':(p.orange?'#a34e00':'#175d85'));
-  ctx.fillStyle=pg;ctx.beginPath();ctx.ellipse(lx,p.y,p.r*.92,p.r*1.12,0,0,7);ctx.fill();
-  ctx.shadowBlur=0;
-  ctx.strokeStyle=p.orange?'#7a3c0088':'#0d3a5688';ctx.lineWidth=1;
-  for(let rib=-1;rib<=1;rib++){ctx.beginPath();
-   ctx.ellipse(lx,p.y,Math.abs(rib)*p.r*.45+1.6,p.r*1.12,0,0,7);ctx.stroke()}
-  ctx.fillStyle='#2b1408';ctx.fillRect(lx-3.4,p.y-p.r*1.12-2.6,6.8,3);
-  ctx.fillRect(lx-3.4,p.y+p.r*1.12-.4,6.8,3);
-  if(p.orange){ctx.fillStyle='#fff3d6';ctx.font='bold 9px Georgia';ctx.textAlign='center';
-   ctx.fillText('金',lx,p.y+3.2)}
+  const bob=Math.sin(t*.0028+p.phase)*2.2,sway=Math.sin(t*.0022+p.phase*1.7)*1.6;
+  const lx=p.x+sway,ly=p.y+bob;
+  const kind=p.orange?'gold':'blue';
+  const im=window._bugs[kind][p.bug];
+  // halo: gold bugs glow warm so targets read at a glance; hit bugs flare
+  const haloR=p.hit?30:(p.orange?27+Math.sin(t*.005+p.phase)*3:20);
+  const hg=ctx.createRadialGradient(lx,ly,2,lx,ly,haloR);
+  hg.addColorStop(0,p.hit?'rgba(255,240,190,.85)':(p.orange?'rgba(255,157,46,.5)':'rgba(77,184,255,.28)'));
+  hg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(lx,ly,haloR,0,7);ctx.fill();
+  if(im&&im.complete&&im.naturalWidth){
+   const wdt=(p.orange?46:42)*(1+(p.glow>0?p.glow*0.22:0));
+   const hgt=wdt*im.naturalHeight/im.naturalWidth;
+   ctx.save();ctx.translate(lx,ly);ctx.scale(p.flip,1);
+   ctx.rotate(Math.sin(t*.0024+p.phase)*0.06);
+   if(p.hit)ctx.globalAlpha=0.96;
+   ctx.drawImage(im,-wdt/2,-hgt/2,wdt,hgt);
+   const fl=window._bugFlash[kind][p.bug];
+   if(fl&&p.glow>0.03){ctx.globalAlpha=Math.min(1,p.glow)*0.85;
+    ctx.drawImage(fl,-wdt/2,-hgt/2,wdt,hgt);}
+   ctx.restore();ctx.globalAlpha=1;
+  }else{ // sprite still loading
+   ctx.fillStyle=p.orange?'#ff9d2e':'#4db8ff';
+   ctx.beginPath();ctx.arc(lx,ly,p.r,0,7);ctx.fill();
+  }
+  if(p.hit){ctx.strokeStyle='rgba(255,240,190,.8)';ctx.lineWidth=1.6;
+   ctx.beginPath();ctx.arc(lx,ly,17+Math.sin(t*.006+p.phase)*1.5,0,7);ctx.stroke();}
  }
  // bucket
  const bx=W/2+bucketX,by=H-58;
@@ -203,9 +271,19 @@ function draw(t){
  for(const p of particles){ctx.globalAlpha=Math.min(1,p.life/26);ctx.fillStyle=p.col;
    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
  ctx.globalAlpha=1;ctx.restore();
- step();requestAnimationFrame(draw);
+ const now=t||performance.now();
+ const dtF=draw._last?Math.min(2.5,Math.max(0.2,(now-draw._last)/16.667)):1;
+ draw._last=now;
+ step(dtF);requestAnimationFrame(draw);
 }
 window._sb=new Image();window._sb.src='silverback.webp';window._bg=new Image();window._bg.src='bg.webp';
-board();msg('Old silver. Gold teeth. Clear the gold lanterns!',2800);
+// mutated bug peg sprites (painted, chroma-keyed) + white flash copies for hit state
+window._bugs={blue:[],gold:[]};window._bugFlash={blue:[],gold:[]};
+for(const kind of['blue','gold'])for(let i=0;i<(kind==='blue'?6:4);i++){
+ const im=new Image();im.src='bugs/'+kind+i+'.webp';window._bugs[kind][i]=im;
+ im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+  const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-in';
+  g.fillStyle='#fff6d8';g.fillRect(0,0,c.width,c.height);window._bugFlash[kind][i]=c;};}
+board();msg('Old silver. Gold teeth. Clear the gold bugs!',2800);
 requestAnimationFrame(draw);
-</script><!-- peggle-nightmarket-v3-aim-antisetttle --></body></html>
+</script><!-- peggle-nightmarket-v4-physics --></body></html>
