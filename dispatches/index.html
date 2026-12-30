@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HIVE — Intel & Dispatches</title>
+<style>
+:root{--honey:#f5b301;--ink:#141310;--paper:#faf7ef;--mut:#6d675a}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+header{padding:22px 20px 8px;display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--honey);display:grid;place-items:center;font-weight:900;font-size:24px}
+h1{font-size:30px;margin:0;letter-spacing:-.5px}h1 span{color:var(--honey)}
+.pill{display:inline-block;margin:14px 20px 0;padding:7px 14px;border:1.5px solid var(--honey);border-radius:99px;color:#9a7200;font-weight:700;font-size:13px;letter-spacing:1px}
+.feed{margin:14px 20px;padding:14px 16px;border:1.5px solid #e5ddc8;border-radius:16px;background:#fff}
+.live{color:#0a7d3c;font-weight:800;letter-spacing:1px}
+.sub{margin:6px 20px 0;color:var(--mut);font-size:16px;line-height:1.45}
+.cats{display:flex;gap:10px;padding:18px 20px 6px;overflow-x:auto}
+.cat{padding:10px 18px;border-radius:99px;border:1.5px solid #ddd3ba;background:#fff;font-weight:700;white-space:nowrap;cursor:pointer}
+.cat.on{background:var(--honey);border-color:var(--honey)}
+main{padding:14px 20px 40px;display:grid;gap:14px}
+.card{background:#fff;border:1.5px solid #e5ddc8;border-radius:18px;padding:16px}
+.tag{display:inline-block;padding:4px 10px;border-radius:8px;background:#fff3d1;color:#9a7200;font-weight:800;font-size:12px;letter-spacing:1px}
+.src{display:inline-block;padding:4px 10px;border-radius:8px;background:#f0ead8;color:var(--mut);font-weight:700;font-size:12px;margin-left:6px}
+.card h2{margin:10px 0 6px;font-size:20px}
+.card p{margin:0;color:#3d392f;line-height:1.5}
+.time{margin-top:10px;color:var(--mut);font-size:13px;font-weight:600}
+</style></head><body>
+<header><div class="logo">⬢</div><h1>HIVE<span>.</span></h1></header>
+<div class="pill">● INTEL &amp; DISPATCHES</div>
+<div class="feed"><span class="live">● LIVE HIVE FEED</span> &nbsp;🕐 UPDATED: <span id="upd"></span></div>
+<p class="sub">Verified signals from the hive — scanner, oracle, bees, and board. Nothing personal, ever. Receipts or it didn't happen.</p>
+<div class="cats" id="cats"></div>
+<main id="cards"></main>
+<script>
+const D=[
+ {c:'SCANNER',s:'Ariadne',t:'MIGGLES holding score 7',b:'Pre-run accumulation, LP ~100% locked, GoPlus clean. Paper open. Decision pending — no chase.',w:'Dec 29'},
+ {c:'ORACLE',s:'HYDRA',t:'Round #4 resolves Dec 30, 9:06 PM CT',b:'Guess locked at $0.00088. QUADRA ran hot Dec 29 — guess likely low. Paper only.',w:'Dec 29'},
+ {c:'BEES',s:'HivePunkz',t:'Six bees on standing jobs',b:'Pixel chronicle, Bastion guardian, LockPick Monday brief, Cipher truth validator, Waggle sound, Forager research. Commits pending OS cycle — Cipher verifies before anything is called done.',w:'Dec 29'},
+ {c:'BOARD',s:'Free Mint Board',t:'115 pending eligibility',b:'Report only. Nothing needing a tap Dec 29–30. Goblin Gang paid mint Feb 15.',w:'Dec 29'},
+ {c:'BUILDS',s:'Voyager',t:'First Atlantis pictured',b:'City-ship generated in Voyager. Living-water scene live on WebGPU. Model file pending share link.',w:'Dec 29'},
+ {c:'WATCH',s:'Folium',t:'FOLIUM copycat trap pools live',b:'Biggest pool flagged trap Dec 29. No official contract verified — do not buy the name.',w:'Dec 29'},
+];
+const cats=['ALL',...new Set(D.map(d=>d.c))];
+let cur='ALL';
+function render(){
+ document.getElementById('cats').innerHTML=cats.map(c=>`<div class="cat ${c===cur?'on':''}" onclick="cur='${c}';render()">${c} ${c==='ALL'?D.length:D.filter(d=>d.c===c).length}</div>`).join('');
+ document.getElementById('cards').innerHTML=D.filter(d=>cur==='ALL'||d.c===cur).map(d=>`<article class="card"><span class="tag">${d.c}</span><span class="src">${d.s}</span><h2>${d.t}</h2><p>${d.b}</p><div class="time">${d.w}</div></article>`).join('');
+}
+document.getElementById('upd').textContent=new Date().toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' CT';
+render();
+</script></body></html>
