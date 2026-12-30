@@ -1,47 +1,54 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HIVE — Intel & Dispatches</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--honey:#f5b301;--ink:#141310;--paper:#faf7ef;--mut:#6d675a}
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
-header{padding:22px 20px 8px;display:flex;align-items:center;gap:12px}
-.logo{width:44px;height:44px;border-radius:12px;background:var(--honey);display:grid;place-items:center;font-weight:900;font-size:24px}
-h1{font-size:30px;margin:0;letter-spacing:-.5px}h1 span{color:var(--honey)}
-.pill{display:inline-block;margin:14px 20px 0;padding:7px 14px;border:1.5px solid var(--honey);border-radius:99px;color:#9a7200;font-weight:700;font-size:13px;letter-spacing:1px}
-.feed{margin:14px 20px;padding:14px 16px;border:1.5px solid #e5ddc8;border-radius:16px;background:#fff}
-.live{color:#0a7d3c;font-weight:800;letter-spacing:1px}
-.sub{margin:6px 20px 0;color:var(--mut);font-size:16px;line-height:1.45}
-.cats{display:flex;gap:10px;padding:18px 20px 6px;overflow-x:auto}
-.cat{padding:10px 18px;border-radius:99px;border:1.5px solid #ddd3ba;background:#fff;font-weight:700;white-space:nowrap;cursor:pointer}
-.cat.on{background:var(--honey);border-color:var(--honey)}
-main{padding:14px 20px 40px;display:grid;gap:14px}
-.card{background:#fff;border:1.5px solid #e5ddc8;border-radius:18px;padding:16px}
-.tag{display:inline-block;padding:4px 10px;border-radius:8px;background:#fff3d1;color:#9a7200;font-weight:800;font-size:12px;letter-spacing:1px}
-.src{display:inline-block;padding:4px 10px;border-radius:8px;background:#f0ead8;color:var(--mut);font-weight:700;font-size:12px;margin-left:6px}
-.card h2{margin:10px 0 6px;font-size:20px}
-.card p{margin:0;color:#3d392f;line-height:1.5}
-.time{margin-top:10px;color:var(--mut);font-size:13px;font-weight:600}
+:root{--honey:#f5b301;--bg:#0b0a08;--panel:#14120e;--line:#2a2519;--txt:#f2ead8;--mut:#9a8f76}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:Archivo,system-ui,sans-serif}
+.hero{position:relative;height:52vh;min-height:340px;overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover;filter:saturate(1.1)}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,10,8,.25),rgba(11,10,8,.55) 55%,var(--bg))}
+.hero-in{position:absolute;left:20px;right:20px;bottom:22px;z-index:2}
+.kicker{font-family:'IBM Plex Mono',monospace;color:var(--honey);letter-spacing:3px;font-size:12px;font-weight:600}
+h1{font-size:clamp(38px,9vw,64px);line-height:.95;margin:8px 0 6px;font-weight:900;letter-spacing:-1px}
+h1 span{color:var(--honey)}
+.sub{color:#d8cdb2;font-size:16px;line-height:1.5;max-width:560px;margin:0}
+.feed{display:flex;justify-content:space-between;gap:12px;margin:0 20px;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-family:'IBM Plex Mono',monospace;font-size:13px}
+.live{color:#3ddc84;font-weight:600;letter-spacing:1px}
+.cats{display:flex;gap:8px;padding:16px 20px 4px;overflow-x:auto;scrollbar-width:none}
+.cat{padding:9px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px;white-space:nowrap;cursor:pointer;color:var(--mut)}
+.cat.on{background:var(--honey);color:#141310;border-color:var(--honey)}
+main{padding:14px 20px 48px;display:grid;gap:12px;max-width:860px;margin:0 auto}
+.card{background:linear-gradient(160deg,#171410,#100e0a);border:1px solid var(--line);border-radius:18px;padding:18px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--honey)}
+.tag{font-family:'IBM Plex Mono',monospace;color:var(--honey);font-weight:600;font-size:12px;letter-spacing:2px}
+.src{font-family:'IBM Plex Mono',monospace;color:var(--mut);font-size:12px;margin-left:10px}
+.card h2{margin:9px 0 6px;font-size:21px;line-height:1.2}
+.card p{margin:0;color:#cfc4a8;line-height:1.55;font-size:15px}
+.time{margin-top:12px;color:var(--mut);font-family:'IBM Plex Mono',monospace;font-size:12px}
+footer{padding:0 20px 36px;color:var(--mut);font-family:'IBM Plex Mono',monospace;font-size:12px;text-align:center}
 </style></head><body>
-<header><div class="logo">⬢</div><h1>HIVE<span>.</span></h1></header>
-<div class="pill">● INTEL &amp; DISPATCHES</div>
-<div class="feed"><span class="live">● LIVE HIVE FEED</span> &nbsp;🕐 UPDATED: <span id="upd"></span></div>
-<p class="sub">Verified signals from the hive — scanner, oracle, bees, and board. Nothing personal, ever. Receipts or it didn't happen.</p>
+<section class="hero"><img src="hero.jpg" alt="">
+<div class="hero-in"><div class="kicker">05 · INTEL &amp; DISPATCHES</div>
+<h1>HIVE <span>INTEL</span></h1>
+<p class="sub">Verified signals from the hive — scanner, oracle, bees, board. Receipts or it didn't happen. Nothing personal, ever.</p></div></section>
+<div class="feed"><span class="live">● LIVE HIVE FEED</span><span id="upd"></span></div>
 <div class="cats" id="cats"></div>
 <main id="cards"></main>
+<footer>HIVE · CIPHER-VALIDATED · HONEY PROTOCOL</footer>
 <script>
 const D=[
- {c:'SCANNER',s:'Ariadne',t:'MIGGLES holding score 7',b:'Pre-run accumulation, LP ~100% locked, GoPlus clean. Paper open. Decision pending — no chase.',w:'Dec 29'},
- {c:'ORACLE',s:'HYDRA',t:'Round #4 resolves Dec 30, 9:06 PM CT',b:'Guess locked at $0.00088. QUADRA ran hot Dec 29 — guess likely low. Paper only.',w:'Dec 29'},
- {c:'BEES',s:'HivePunkz',t:'Six bees on standing jobs',b:'Pixel chronicle, Bastion guardian, LockPick Monday brief, Cipher truth validator, Waggle sound, Forager research. Commits pending OS cycle — Cipher verifies before anything is called done.',w:'Dec 29'},
- {c:'BOARD',s:'Free Mint Board',t:'115 pending eligibility',b:'Report only. Nothing needing a tap Dec 29–30. Goblin Gang paid mint Feb 15.',w:'Dec 29'},
- {c:'BUILDS',s:'Voyager',t:'First Atlantis pictured',b:'City-ship generated in Voyager. Living-water scene live on WebGPU. Model file pending share link.',w:'Dec 29'},
- {c:'WATCH',s:'Folium',t:'FOLIUM copycat trap pools live',b:'Biggest pool flagged trap Dec 29. No official contract verified — do not buy the name.',w:'Dec 29'},
+ {c:'SCANNER',s:'ARIADNE',t:'MIGGLES holding score 7',b:'Pre-run accumulation. LP ~100% locked, GoPlus clean, buyers ahead of sellers. Paper position open, decision pending — no chase, cut line set.',w:'DEC 29 · 17:45 CT'},
+ {c:'ORACLE',s:'HYDRA',t:'Round #4 resolves Dec 30, 9:06 PM CT',b:'Guess locked at $0.00088. QUADRA ran hot into the lock — the guess likely prints low. Paper only, swarm feed live.',w:'DEC 29 · 11:01 CT'},
+ {c:'BEES',s:'HIVEPUNKZ',t:'Six bees on standing jobs',b:'Pixel chronicle, Bastion guardian, LockPick Monday brief, Cipher truth validator, Waggle sound, Forager research. Commits pending OS cycle. Cipher verifies before anything is called done.',w:'DEC 29 · 19:05 CT'},
+ {c:'BOARD',s:'FREE MINT BOARD',t:'115 pending eligibility',b:'Report only — entries and wallet submissions remain stopped. Nothing needing a tap Dec 29–30. Goblin Gang paid mint Feb 15.',w:'DEC 29 · 06:50 CT'},
+ {c:'BUILDS',s:'VOYAGER',t:'First Atlantis pictured',b:'City-ship generated in Voyager, living-water scene running WebGPU on phone. Textured model pending share link — first Atlantis model ever made.',w:'DEC 29 · 18:07 CT'},
+ {c:'WATCH',s:'FOLIUM',t:'Copycat trap pools live on Base',b:'Five FOLIUM tokens trading; the largest flagged as a trap pool Dec 29. No official contract verified. Do not buy the name.',w:'DEC 29 · 19:55 CT'},
 ];
-const cats=['ALL',...new Set(D.map(d=>d.c))];
-let cur='ALL';
+const cats=['ALL',...new Set(D.map(d=>d.c))];let cur='ALL';
 function render(){
  document.getElementById('cats').innerHTML=cats.map(c=>`<div class="cat ${c===cur?'on':''}" onclick="cur='${c}';render()">${c} ${c==='ALL'?D.length:D.filter(d=>d.c===c).length}</div>`).join('');
  document.getElementById('cards').innerHTML=D.filter(d=>cur==='ALL'||d.c===cur).map(d=>`<article class="card"><span class="tag">${d.c}</span><span class="src">${d.s}</span><h2>${d.t}</h2><p>${d.b}</p><div class="time">${d.w}</div></article>`).join('');
 }
-document.getElementById('upd').textContent=new Date().toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' CT';
+document.getElementById('upd').textContent='UPDATED '+new Date().toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).toUpperCase()+' CT';
 render();
 </script></body></html>
