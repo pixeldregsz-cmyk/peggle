@@ -1,7 +1,21 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Atlantis — Lantea</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#04141d;font-family:-apple-system,sans-serif}canvas{display:block}#hud{position:fixed;top:12px;left:12px;right:12px;color:#dff4ff;background:rgba(0,24,38,.55);padding:10px 14px;border-radius:14px;font-size:15px;pointer-events:none}</style>
+<title>Atlantis — Lantea</title><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>html,body{margin:0;height:100%;overflow:hidden;background:#04141d;font-family:-apple-system,sans-serif}canvas{display:block}#hud{position:fixed;top:12px;left:12px;right:12px;color:#dff4ff;background:rgba(0,24,38,.55);padding:10px 14px;border-radius:14px;font-size:15px;pointer-events:none}
+#poster{position:fixed;inset:0;z-index:5;transition:opacity 1.2s}
+#poster img{width:100%;height:100%;object-fit:cover}
+#poster::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,12,20,.15),rgba(2,12,20,.72))}
+#poster .t{position:absolute;left:22px;right:22px;bottom:34px;z-index:2;color:#eaf7ff}
+#poster .k{font-family:'IBM Plex Mono',monospace;letter-spacing:4px;font-size:12px;color:#7fe7ff}
+#poster h1{font-family:Cinzel,serif;font-size:clamp(40px,10vw,72px);margin:6px 0;line-height:1;letter-spacing:3px}
+#poster p{font-family:'IBM Plex Mono',monospace;font-size:13px;color:#bfe3f2;margin:0}
+#hud{font-family:'IBM Plex Mono',monospace;letter-spacing:1px;backdrop-filter:blur(8px)}
+#bar{position:fixed;left:12px;right:12px;bottom:14px;z-index:4;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#bar button{background:rgba(0,24,38,.72);color:#dff4ff;border:1px solid rgba(127,231,255,.45);border-radius:99px;padding:10px 16px;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:2px;backdrop-filter:blur(8px)}
+#bar button.on{background:#7fe7ff;color:#04222e;font-weight:600}
+</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js","three-waterworks":"https://cdn.jsdelivr.net/npm/three-waterworks/lib/index.js","three-waterworks/start":"https://cdn.jsdelivr.net/npm/three-waterworks/lib/start.js"}}</script>
-</head><body><div id="hud">Dialing Lantea…</div>
+</head><body><div id="poster"><img src="atlantis.webp" alt=""><div class="t"><div class="k">PEGASUS GALAXY · LANTEA</div><h1>ATLANTIS</h1><p id="pload">DIALING THE GATE…</p></div></div>
+<div id="hud">Dialing Lantea…</div>
+<div id="bar"><button data-l="dawn">DAWN</button><button data-l="day" class="on">DAY</button><button data-l="dusk">DUSK</button><button data-l="night">NIGHT</button><button id="dial">DIAL GATE</button></div>
 <script type="module">
 const hud=document.getElementById('hud');
 try{
@@ -80,16 +94,24 @@ try{
  addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY});
  addEventListener('pointerup',()=>dragging=false);
  addEventListener('pointermove',e=>{if(dragging){yaw+=(e.clientX-lx)*.006;pitch=Math.max(.08,Math.min(1.1,pitch+(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY;}});
+ let pinch=0;
+ addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)dist=Math.max(45,Math.min(180,dist-(d-pinch)*.25));pinch=d;}},{passive:true});
+ addEventListener('touchend',()=>pinch=0);
  addEventListener('wheel',e=>{dist=Math.max(45,Math.min(180,dist+e.deltaY*.05))});
- hud.textContent='Atlantis · Lantea ('+ocean.backend+') · drag to orbit';
+ hud.textContent='ATLANTIS · LANTEA ('+ocean.backend.toUpperCase()+') · DRAG TO ORBIT · PINCH TO ZOOM';
+ const poster=document.getElementById('poster');document.getElementById('pload').textContent='WORMHOLE ESTABLISHED';
+ setTimeout(()=>{poster.style.opacity=0;setTimeout(()=>poster.remove(),1300)},900);
+ const PRE={dawn:{sun:0xffc98a,i:2.0,fog:0xd8b48f,hemi:.8},day:{sun:0xfff2dd,i:2.6,fog:0x9fc8d8,hemi:1.1},dusk:{sun:0xff8c5a,i:1.7,fog:0x8a6a7a,hemi:.65},night:{sun:0x9fc8ff,i:.7,fog:0x0a2436,hemi:.35}};
+ document.querySelectorAll('#bar button[data-l]').forEach(b=>b.onclick=()=>{document.querySelectorAll('#bar button[data-l]').forEach(x=>x.classList.remove('on'));b.classList.add('on');const q=PRE[b.dataset.l];sun.color.set(q.sun);sun.intensity=q.i;scene.fog.color.set(q.fog);});
+ let flare=0;document.getElementById('dial').onclick=()=>{flare=1;hud.textContent='CHEVRON 7 LOCKED · WORMHOLE OPEN';setTimeout(()=>hud.textContent='ATLANTIS · LANTEA · DRAG TO ORBIT · PINCH TO ZOOM',2600)};
  let last=performance.now();
  function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
    if(!dragging)yaw+=dt*.03;
    camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);
    camera.lookAt(0,7,0);
-   puddle.material.opacity=.6+Math.sin(now*.004)*.18;
+   flare=Math.max(0,flare-dt*.25);puddle.material.opacity=.6+Math.sin(now*.004)*.18+flare*.35;puddle.scale.setScalar(1+flare*.35);gate.rotation.z+=dt*(.05+flare*1.4);
    ocean.update(dt);ocean.renderer.render(scene,camera);
    requestAnimationFrame(frame);}
  requestAnimationFrame(frame);
 }catch(e){hud.textContent='Could not start Atlantis: '+e.message;}
-</script></body></html>
+</script><!-- atlantis-v3 --></body></html>
