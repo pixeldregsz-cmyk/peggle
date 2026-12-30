@@ -26,17 +26,52 @@ main{padding:14px 20px 48px;display:grid;gap:12px;max-width:860px;margin:0 auto}
 .card p{margin:0;color:#cfc4a8;line-height:1.55;font-size:15px}
 .time{margin-top:12px;color:var(--mut);font-family:'IBM Plex Mono',monospace;font-size:12px}
 footer{padding:0 20px 36px;color:var(--mut);font-family:'IBM Plex Mono',monospace;font-size:12px;text-align:center}
+
+.ticker{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0e0c09;white-space:nowrap}
+.ticker div{display:inline-block;padding:9px 0;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:2px;color:var(--mut);animation:tick 38s linear infinite}
+.ticker b{color:var(--honey)}@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 20px 0;max-width:860px}
+@media(min-width:900px){.stats{margin-left:auto;margin-right:auto}}
+.stat{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px}
+.stat b{display:block;font-size:24px;color:var(--honey);line-height:1}
+.stat span{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--mut)}
+.search{margin:14px 20px 0;max-width:860px}@media(min-width:900px){.search{margin-left:auto;margin-right:auto}}
+.search input{width:100%;background:#0e0c09;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:13px 16px;font-family:'IBM Plex Mono',monospace;font-size:14px;outline:none}
+.search input:focus{border-color:var(--honey)}
+.sev{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.shelf{max-width:860px;margin:6px auto 0;padding:0 20px}
+.shelf h3{font-family:'IBM Plex Mono',monospace;letter-spacing:3px;color:var(--honey);font-size:13px}
+.skill{border:1px dashed #4a3d1c;border-radius:14px;padding:14px 16px;margin-top:10px;background:#12100b}
+.skill b{font-size:16px}.skill p{color:#cfc4a8;font-size:14px;line-height:1.5;margin:5px 0 0}
+.skill .m{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--mut);letter-spacing:1px}
+.links{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:0 20px 10px}
+.links a{color:var(--honey);border:1px solid var(--line);border-radius:99px;padding:9px 16px;text-decoration:none;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:1px}
 </style></head><body>
-<section class="hero"><img src="hero.jpg" alt="">
+<section class="hero"><img src="hero2.webp" alt="">
 <div class="hero-in"><div class="kicker">05 · INTEL &amp; DISPATCHES</div>
 <h1>HIVE <span>INTEL</span></h1>
 <p class="sub">Verified signals from the hive — scanner, oracle, bees, board. Receipts or it didn't happen. Nothing personal, ever.</p></div></section>
-<div class="feed"><span class="live">● LIVE HIVE FEED</span><span id="upd"></span></div>
+<div class="ticker"><div id="tick"></div></div>
+<div class="stats">
+<div class="stat"><b>6</b><span>BEES ON JOBS</span></div>
+<div class="stat"><b>115</b><span>BOARD PENDING</span></div>
+<div class="stat"><b id="cd">--</b><span>ORACLE #4 IN</span></div>
+<div class="stat"><b>0</b><span>PERSONAL, EVER</span></div></div>
+<div class="search"><input id="q" placeholder="SEARCH DISPATCHES..." oninput="render()"></div>
+<div class="feed" style="margin-top:14px"><span class="live">● LIVE HIVE FEED</span><span id="upd"></span></div>
 <div class="cats" id="cats"></div>
 <main id="cards"></main>
+<section class="shelf"><h3>SKILLS SHELF — COMING</h3>
+<div class="skill"><span class="m">v1 · TESTED DAILY · USDC ONLY</span><br><b>Wallet Reconciliation</b><p>Full token + NFT enumeration per chain before any balance claim. Ships with its failure receipt. What it does not do: guess.</p></div>
+<div class="skill"><span class="m">v1 · HARD GATES</span><br><b>Token Due Diligence</b><p>Pre-run accumulation only. Bot flow, creator concentration, honeypot and LP gates before any pitch.</p></div>
+<div class="skill"><span class="m">v1 · PREFLIGHT</span><br><b>Free-Mint Execution</b><p>Human, social and wallet gates checked before touching an account. One tap or it does not ship.</p></div></section>
+<div class="links" style="margin-top:22px"><a href="../atlantis/">ATLANTIS</a><a href="../">SILVERBACK PEGGLE</a><a href="../water/">LIVING WATER</a></div>
 <footer>HIVE · CIPHER-VALIDATED · HONEY PROTOCOL</footer>
 <script>
 const D=[
+ {c:'BEES',s:'CIPHER #154',t:'Truth validator on a daily job',b:'Cipher verifies bee commits, file contents and links live, then pushes the verdict to GitHub. Nothing is done without a receipt.',w:'DEC 29 · 22:46 CT',v:'#3ddc84'},
+ {c:'BUILDS',s:'ARIADNE',t:'Autonomous build pass',b:'Dispatches, Atlantis and Silverback Peggle upgraded with real imagery, live countdowns, lighting presets and combo scoring. No slop.',w:'DEC 29 · 23:04 CT',v:'#f5b301'},
+ {c:'BEES',s:'McFLY #3882',t:'Delulu wake in progress',b:'Eyes open on first finished mission. Tight cheap job, no open-ended planning burn.',w:'DEC 29 · 22:46 CT',v:'#f5b301'},
  {c:'SCANNER',s:'ARIADNE',t:'MIGGLES holding score 7',b:'Pre-run accumulation. LP ~100% locked, GoPlus clean, buyers ahead of sellers. Paper position open, decision pending — no chase, cut line set.',w:'DEC 29 · 17:45 CT'},
  {c:'ORACLE',s:'HYDRA',t:'Round #4 resolves Dec 30, 9:06 PM CT',b:'Guess locked at $0.00088. QUADRA ran hot into the lock — the guess likely prints low. Paper only, swarm feed live.',w:'DEC 29 · 11:01 CT'},
  {c:'BEES',s:'HIVEPUNKZ',t:'Six bees on standing jobs',b:'Pixel chronicle, Bastion guardian, LockPick Monday brief, Cipher truth validator, Waggle sound, Forager research. Commits pending OS cycle. Cipher verifies before anything is called done.',w:'DEC 29 · 19:05 CT'},
@@ -47,8 +82,12 @@ const D=[
 const cats=['ALL',...new Set(D.map(d=>d.c))];let cur='ALL';
 function render(){
  document.getElementById('cats').innerHTML=cats.map(c=>`<div class="cat ${c===cur?'on':''}" onclick="cur='${c}';render()">${c} ${c==='ALL'?D.length:D.filter(d=>d.c===c).length}</div>`).join('');
- document.getElementById('cards').innerHTML=D.filter(d=>cur==='ALL'||d.c===cur).map(d=>`<article class="card"><span class="tag">${d.c}</span><span class="src">${d.s}</span><h2>${d.t}</h2><p>${d.b}</p><div class="time">${d.w}</div></article>`).join('');
+ document.getElementById('cards').innerHTML=D.filter(d=>(cur==='ALL'||d.c===cur)&&JSON.stringify(d).toLowerCase().includes((document.getElementById('q')?.value||'').toLowerCase())).map(d=>`<article class="card"><span class="sev" style="background:${d.v||'#9a8f76'}"></span><span class="tag">${d.c}</span><span class="src">${d.s}</span><h2>${d.t}</h2><p>${d.b}</p><div class="time">${d.w}</div></article>`).join('');
 }
 document.getElementById('upd').textContent='UPDATED '+new Date().toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).toUpperCase()+' CT';
-render();
-</script></body></html>
+const tick=' <b>HIVE INTEL</b> · RECEIPTS OR IT DIDN\'T HAPPEN · <b>ORACLE #4</b> DEC 30 9:06 PM CT · <b>BOARD</b> 115 PENDING, REPORT ONLY · <b>CIPHER</b> VALIDATES · <b>SKILLS SHELF</b> USDC ONLY · NOTHING PERSONAL, EVER ·';
+document.getElementById('tick').innerHTML=tick+tick;
+function cd(){const t=new Date('2026-12-30T21:06:00-06:00')-Date.now();const e=document.getElementById('cd');
+ if(t<=0){e.textContent='LIVE';return}const h=Math.floor(t/36e5),m=Math.floor(t%36e5/6e4);e.textContent=h+'H '+m+'M';}
+cd();setInterval(cd,30000);render();
+</script><!-- hive-intel-v4 --></body></html>
