@@ -4,8 +4,8 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#0a0618;color:#fff;font-family:Archivo,system-ui,sans-serif;overflow:hidden}
-#bar{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;
- background:linear-gradient(90deg,#1b0f3a,#3a1160,#1b0f3a);border-bottom:2px solid #ff9d2e;font-size:15px}
+#bar{display:flex;gap:5px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:8px 12px;
+ background:linear-gradient(90deg,#1b0f3a,#3a1160,#1b0f3a);border-bottom:2px solid #ff9d2e;font-size:13px}
 #bar b{color:#ffb347;letter-spacing:2px;text-shadow:0 0 12px #ff9d2e88}
 .stat{background:#0008;padding:3px 10px;border-radius:12px;border:1px solid #ffffff33}
 canvas{display:block;touch-action:none}
@@ -16,12 +16,14 @@ canvas{display:block;touch-action:none}
  color:#fff;border:2px solid #ffd75e;border-radius:24px;padding:10px 26px;font-family:Archivo,system-ui,sans-serif;font-size:16px;
  box-shadow:0 0 18px #ff9d2e66;display:none}
 </style></head><body>
-<div id="bar"><b>SILVERBACK PEGGLE</b><span class="stat">GOLD <span id="orange">0</span></span><span class="stat">SCORE <span id="score">0</span></span><span class="stat">BEST <span id="best">0</span></span><span class="stat">BALLS <span id="balls">10</span></span></div>
-<canvas id="c"></canvas><div id="msg"></div><button id="btn">New Board</button><button id="fire">FIRE</button>
+<div id="bar"><b id="charName">SILVERBACK</b><span class="stat">LV <span id="lvl">1</span></span><span class="stat">GOLD <span id="orange">0</span></span><span class="stat">SCORE <span id="score">0</span></span><span class="stat">BEST <span id="best">0</span></span><span class="stat">BALLS <span id="balls">10</span></span></div>
+<canvas id="c"></canvas><div id="msg"></div><button id="btn">New Board</button><button id="fire">FIRE</button><button id="charBtn" style="position:fixed;bottom:14px;left:12px;z-index:6;background:#241047;color:#ffd75e;border:2px solid #ff9d2e;border-radius:20px;padding:10px 14px;font-weight:900">CHARACTER</button>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H;function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight-46}addEventListener('resize',rs);rs();
-let pegs=[],ball=null,aim=Math.PI/2,score=0,balls=10,particles=[],stars=[],slowmo=1,shake=0,level=1,combo=0,best=+(localStorage.getItem('sb-best')||0);
+let pegs=[],ball=null,aim=Math.PI/2,score=0,balls=10,particles=[],stars=[],slowmo=1,shake=0,level=1,combo=0,charIdx=0;
+const CHARS=[{name:'SILVERBACK',bucket:118,speed:2.0,guide:30,power:'Wide bucket'},{name:'CIPHER',bucket:82,speed:2.7,guide:38,power:'Long guide, narrow bucket'},{name:'McFLY',bucket:98,speed:3.3,guide:34,power:'Fast bucket'},{name:'YUGO',bucket:90,speed:2.3,guide:44,power:'Longest guide'}];
+const bucketW=()=>Math.max(64,CHARS[charIdx].bucket-(level-1)*6); // receptacle shrinks each levelbest=+(localStorage.getItem('sb-best')||0);
 for(let i=0;i<90;i++)stars.push({x:Math.random(),y:Math.random(),s:Math.random()*1.8+.4,p:Math.random()*6});
 function board(){
  pegs=[];ball=null;particles=[];
@@ -33,7 +35,7 @@ function board(){
  const baseN=Math.max(7,Math.min(11,Math.floor(W*0.86/44)+1));
  // rows and ring spaced so no two lanterns sit closer than ~44px anywhere:
  // the old ring overlapped the swags (pegs 10px apart = pocket factory)
- for(let s=0;s<3;s++){const y0=H*(s<2?0.16+s*0.15:0.66),n=Math.max(6,baseN-s);
+ for(let s=0;s<3;s++){const y0=H*(s<2?0.16+s*0.15:0.64)+((level%3)-1)*8,n=Math.max(6,baseN-s);
   for(let i=0;i<n;i++){const tt=i/(n-1);
    const x=W*(0.07+0.86*tt),y=y0+Math.sin(tt*Math.PI)*H*0.06;
    pegs.push({x,y,r:9.5,orange:false,hit:false,glow:0});}}
@@ -41,7 +43,7 @@ function board(){
    pegs.push({x:W/2+Math.cos(a)*W*0.17,y:H*0.515+Math.sin(a)*H*0.085,r:9.5,orange:false,hit:false,glow:0});}
  pegs.push({x:W/2,y:H*0.515,r:10.5,orange:false,hit:false,glow:0});
  const shuffled=[...pegs].sort(()=>Math.random()-.5);
- shuffled.slice(0,14).forEach(p=>p.orange=true);
+ shuffled.slice(0,Math.min(20,12+level*2)).forEach(p=>p.orange=true);
  // mutated-bug sprites: blue variants for normal pegs, gold for gold pegs
  let bi=Math.floor(Math.random()*6),gi=Math.floor(Math.random()*4);
  for(const p of pegs){p.bug=p.orange?(gi++%4):(bi++%6);
@@ -49,7 +51,7 @@ function board(){
  updateBar();
 }
 function updateBar(){
- document.getElementById('orange').textContent=pegs.filter(p=>p.orange&&!p.hit).length;
+ document.getElementById('lvl').textContent=level;document.getElementById('charName').textContent=CHARS[charIdx].name;document.getElementById('orange').textContent=pegs.filter(p=>p.orange&&!p.hit).length;
  document.getElementById('score').textContent=score;
  document.getElementById('balls').textContent=balls;document.getElementById('best').textContent=Math.max(best,score);if(score>best){best=score;localStorage.setItem('sb-best',best)}
 }
@@ -72,6 +74,7 @@ cv.addEventListener('pointerdown',e=>{aiming=true;aimMoved=false;cv.setPointerCa
 cv.addEventListener('pointermove',e=>{if(aiming||e.pointerType==='mouse')setAim(e)});
 cv.addEventListener('pointerup',e=>{if(aiming){setAim(e);aiming=false;if(!ball&&aimMoved)shoot()}});
 cv.addEventListener('pointercancel',()=>aiming=false);
+document.getElementById('charBtn').onclick=()=>{if(ball)return;charIdx=(charIdx+1)%CHARS.length;updateBar();msg(CHARS[charIdx].name+' — '+CHARS[charIdx].power+' · bucket '+bucketW()+'px',2200)};
 document.getElementById('fire').onclick=()=>{if(!ball)shoot()};
 document.getElementById('btn').onclick=()=>{balls=10;score=0;level++;
  document.getElementById('btn').style.display='none';board();msg('Level '+level+' — clear the gold bugs!')};
@@ -95,7 +98,7 @@ function physStep(b,pegs,W,H,dt){
   b.vy+=GRAV*h;b.x+=b.vx*h;b.y+=b.vy*h;
   if(b.x<b.r){b.x=b.r;if(b.vx<0)b.vx*=-0.82}
   if(b.x>W-b.r){b.x=W-b.r;if(b.vx>0)b.vx*=-0.82}
-  for(let pass=0;pass<2;pass++)for(const p of pegs){
+  for(let pass=0;pass<2;pass++)for(const p of pegs){if(p.hit)continue; // lit bug vanishes: no repeat center bounce
    const dx=b.x-p.x,dy=b.y-p.y,min=b.r+p.r,d2=dx*dx+dy*dy;
    if(d2>=min*min)continue;
    let d=Math.sqrt(d2),nx,ny;
@@ -105,8 +108,10 @@ function physStep(b,pegs,W,H,dt){
    if(vn<0){ // only resolve when approaching; never reflect a separating ball back in
     const e=vn<-1.6?0.82:0; // bounce on normal only; resting contact inelastic, no micro-jitter
     b.vx-=(1+e)*vn*nx;b.vy-=(1+e)*vn*ny;
-    const tx=-ny,ty=nx,vt=b.vx*tx+b.vy*ty,f=vt*(1-Math.pow(0.985,h)); // light tangential friction
+    const tx=-ny,ty=nx,vt=b.vx*tx+b.vy*ty,f=vt*(1-Math.pow(0.985,h));
     b.vx-=f*tx;b.vy-=f*ty;
+    // near dead-center hit (|vt| tiny, normal mostly up): deterministic tangential kick so ball never pogoes on center
+    if(Math.abs(vt)<0.9&&ny<-0.55){const dir=(p.x<W/2?1:-1)||1;const kick=1.35+Math.min(0.8,Math.abs(vn)*0.12);b.vx+=tx*dir*kick;b.vy+=ty*dir*kick-0.25;}
    }
    contact=true;if(ny<topNy){topNy=ny;topNx=nx}
    if(!p.hit&&pass===0)hits.push(p);
@@ -140,8 +145,8 @@ function physStep(b,pegs,W,H,dt){
 }
 function step(dtFrames){
  const dt=dtFrames*slowmo;
- bucketX+=bucketDir*2.2*dt;
- if(bucketX>W*0.42||bucketX<-W*0.42)bucketDir*=-1;
+ bucketX+=bucketDir*CHARS[charIdx].speed*dt;
+ const maxBX=Math.max(0,W/2-bucketW()/2-8);if(bucketX>maxBX){bucketX=maxBX;bucketDir=-1}if(bucketX<-maxBX){bucketX=-maxBX;bucketDir=1}
  if(ball){
   const res=physStep(ball,pegs,W,H,dt);
   ball.trail.push({x:ball.x,y:ball.y});if(ball.trail.length>16)ball.trail.shift();
@@ -155,9 +160,9 @@ function step(dtFrames){
      updateBar();
    }
   }
-  if(ball.y>H-64||ball.age>1500){ // bucket zone, or 25s failsafe: a ball can never soft-lock the board
+  if(ball.y>H-88||ball.age>1500){ // bucket zone, or 25s failsafe: a ball can never soft-lock the board
    const bx=W/2+bucketX;
-   if(ball.y>H-64&&Math.abs(ball.x-bx)<52){balls++;score+=250;msg('Free ball!');burst(bx,H-58,'#ffd75e',26)}
+   if(ball.y>H-88&&ball.y<H-40&&Math.abs(ball.x-bx)<bucketW()/2){balls++;score+=250;msg('Free ball!');burst(bx,H-84,'#ffd75e',26)}
    ball=null;slowmo=1;
    pegs=pegs.filter(p=>!p.hit);
    updateBar();
@@ -215,8 +220,8 @@ function draw(t){
  else{ctx.font='17px serif';ctx.textAlign='center';ctx.fillText('SB',W/2,40)}
  if(!ball&&balls>0){ // aim dots
   let x=W/2+Math.cos(aim)*46,y=34+Math.sin(aim)*46,vx=Math.cos(aim)*7.4,vy=Math.sin(aim)*7.4;
-  for(let i=0;i<30;i++){vy+=0.22;x+=vx;y+=vy;
-   if(i%2===0){ctx.globalAlpha=1-i/30;ctx.fillStyle='#fff';
+  for(let i=0;i<CHARS[charIdx].guide;i++){vy+=0.22;x+=vx;y+=vy;
+   if(i%2===0){ctx.globalAlpha=1-i/CHARS[charIdx].guide;ctx.fillStyle='#fff';
      ctx.beginPath();ctx.arc(x,y,3.2-i*.07,0,7);ctx.fill()}}
   ctx.globalAlpha=1;
  }
@@ -237,7 +242,7 @@ function draw(t){
    const hgt=wdt*im.naturalHeight/im.naturalWidth;
    ctx.save();ctx.translate(lx,ly);ctx.scale(p.flip,1);
    ctx.rotate(Math.sin(t*.0024+p.phase)*0.06);
-   if(p.hit)ctx.globalAlpha=0.96;
+   if(p.hit)ctx.globalAlpha=Math.max(0,p.glow);
    ctx.drawImage(im,-wdt/2,-hgt/2,wdt,hgt);
    const fl=window._bugFlash[kind][p.bug];
    if(fl&&p.glow>0.03){ctx.globalAlpha=Math.min(1,p.glow)*0.85;
@@ -251,13 +256,13 @@ function draw(t){
    ctx.beginPath();ctx.arc(lx,ly,17+Math.sin(t*.006+p.phase)*1.5,0,7);ctx.stroke();}
  }
  // bucket
- const bx=W/2+bucketX,by=H-58;
+ const bw2=bucketW(),bx=W/2+bucketX,by=H-86;ctx.fillStyle='rgba(5,2,16,.72)';ctx.fillRect(0,by-8,W,52);
  ctx.shadowColor='#ffd75e';ctx.shadowBlur=16;
- const bg=ctx.createLinearGradient(bx-52,by,bx+52,by);
+ const bg=ctx.createLinearGradient(bx-bw2/2,by,bx+bw2/2,by);
  bg.addColorStop(0,'#b35c00');bg.addColorStop(.5,'#ffd75e');bg.addColorStop(1,'#b35c00');
  ctx.fillStyle=bg;ctx.beginPath();
- ctx.moveTo(bx-52,by);ctx.lineTo(bx+52,by);ctx.lineTo(bx+38,by+30);ctx.lineTo(bx-38,by+30);ctx.closePath();ctx.fill();
- ctx.shadowBlur=0;ctx.fillStyle='#7a3c00';ctx.font='bold 12px Georgia';ctx.fillText('FREE BALL',bx,by+20);
+ ctx.moveTo(bx-bw2/2,by);ctx.lineTo(bx+bw2/2,by);ctx.lineTo(bx+bw2/2-14,by+34);ctx.lineTo(bx-bw2/2+14,by+34);ctx.closePath();ctx.fill();
+ ctx.shadowBlur=0;ctx.fillStyle='#7a3c00';ctx.font='bold 12px Georgia';ctx.textAlign='center';ctx.fillText('FREE BALL',bx,by+22);
  // ball + trail
  if(ball){
   ball.trail.forEach((tp,i)=>{ctx.globalAlpha=i/ball.trail.length*.5;
@@ -286,4 +291,4 @@ for(const kind of['blue','gold'])for(let i=0;i<(kind==='blue'?6:4);i++){
   g.fillStyle='#fff6d8';g.fillRect(0,0,c.width,c.height);window._bugFlash[kind][i]=c;};}
 board();msg('Old silver. Gold teeth. Clear the gold bugs!',2800);
 requestAnimationFrame(draw);
-</script><!-- peggle-nightmarket-v4-physics --></body></html>
+</script><!-- peggle-v5-center-deflect-bucket-levels-characters --></body></html>
