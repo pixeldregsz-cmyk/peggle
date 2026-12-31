@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Silverback Peggle — Night Market v5</title>
+<title>Neon & Whiskey Peggle — For My Wife v6</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -14,9 +14,13 @@ button{font-family:Archivo,system-ui,sans-serif;font-weight:900}
 #fire{position:fixed;bottom:12px;right:12px;background:linear-gradient(#ff9d2e,#e06c00);color:#fff;border:2px solid #ffd75e;border-radius:24px;padding:12px 22px;font-size:16px;box-shadow:0 0 18px #ff9d2e66;z-index:6}
 #charBtn{position:fixed;bottom:12px;left:12px;z-index:6;background:#241047;color:#ffd75e;border:2px solid #ff9d2e;border-radius:20px;padding:10px 13px}
 #btn{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:linear-gradient(#ff9d2e,#e06c00);color:#fff;border:2px solid #ffd75e;border-radius:24px;padding:11px 26px;font-size:16px;box-shadow:0 0 18px #ff9d2e66;display:none;z-index:6}
+#ded{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;background:radial-gradient(circle at 50% 35%,rgba(255,120,160,.28),rgba(10,5,25,.88) 65%);backdrop-filter:blur(2px)}
+#ded h1{font-size:42px;margin:0;color:#ffd75e;text-shadow:0 0 24px #ff5e8a}
+#ded p{font-size:18px;line-height:1.5;max-width:340px;color:#fff3e0}
+#ded button{background:linear-gradient(#ff7aa8,#e06c00);color:#fff;border:2px solid #ffd75e;border-radius:26px;padding:14px 30px;font-size:18px}
 </style></head><body>
-<div id="bar"><b id="charName">SILVERBACK</b><span class="stat">LV <span id="lvl">1</span></span><span class="stat">GOLD <span id="orange">0</span></span><span class="stat">SCORE <span id="score">0</span></span><span class="stat">BEST <span id="best">0</span></span><span class="stat">BALLS <span id="balls">10</span></span></div>
-<canvas id="c"></canvas><div id="msg"></div>
+<div id="bar"><b id="charName">POSTY</b><span class="stat">LV <span id="lvl">1</span></span><span class="stat">GOLD <span id="orange">0</span></span><span class="stat">SCORE <span id="score">0</span></span><span class="stat">BEST <span id="best">0</span></span><span class="stat">BALLS <span id="balls">10</span></span></div>
+<div id="ded"><h1>For my wife</h1><p>Neon lights, desert roads, and one more encore.<br>A little game made with love — clear the gold, catch the free ball, stay for the fever.</p><button id="startBtn">Play for her</button></div><canvas id="c"></canvas><div id="msg"></div>
 <button id="btn">Next Level</button><button id="charBtn">CHARACTER</button><button id="fire">FIRE</button>
 <script>
 "use strict";
@@ -34,14 +38,14 @@ function rs(){W=cv.width=innerWidth;H=cv.height=Math.max(420,innerHeight-44)}
 addEventListener('resize',()=>{rs();});rs();
 
 const CHARS=[
- {name:'SILVERBACK',power:'Pyramid Bucket',desc:'Green bug widens bucket 5 shots',bucket:104,speed:2.0,guide:26},
- {name:'CIPHER',power:'Super Guide',desc:'Green bug: long bounce guide 3 shots',bucket:80,speed:2.6,guide:26},
- {name:'McFLY',power:'Multiball',desc:'Green bug spawns a second ball',bucket:92,speed:3.2,guide:26},
- {name:'YUGO',power:'Spooky Ball',desc:'Green bug: ball re-enters at top',bucket:86,speed:2.3,guide:30},
- {name:'FOIL',power:'Space Blast',desc:'Green bug lights nearby bugs',bucket:88,speed:2.4,guide:26},
- {name:'GLORYHOLE',power:'Fireball',desc:'Green bug: next ball plows through',bucket:84,speed:2.8,guide:26},
+ {name:'POSTY',power:'Super Guide',desc:'Tattooed country-trap guide: green peg shows the bounce, 3 shots',bucket:86,speed:2.6,guide:30,hat:false},
+ {name:'MORGAN',power:'Encore Hat',desc:'Cowboy-hat bucket runs wide; green peg fires an encore ball',bucket:112,speed:2.1,guide:26,hat:true},
+ {name:'POSTY',power:'Multiball',desc:'Green peg spawns a second ball — double chorus',bucket:90,speed:3.0,guide:28,hat:false},
+ {name:'MORGAN',power:'Spooky Encore',desc:'Green peg: ball re-enters at top for one more verse',bucket:98,speed:2.4,guide:26,hat:true},
+ {name:'POSTY',power:'Neon Blast',desc:'Green peg lights nearby neon bugs',bucket:88,speed:2.7,guide:28,hat:false},
+ {name:'MORGAN',power:'Fireball Encore',desc:'Green peg: next ball plows through like a stadium closer',bucket:102,speed:2.5,guide:26,hat:true},
 ];
-const STAGES=['Night Market','Lantern Rows','Moon Ring','Canal Diamond','Stall Columns','Honey Spiral'];
+const STAGES=['Nashville Neon Bar','Desert Highway Sunset','Stadium Encore','Honky-Tonk Hearts','Back Porch String Lights'];const BGS=['bg-nashville.webp','bg-desert.webp','bg-encore.webp','bg-nashville.webp','bg-desert.webp'];
 let pegs=[],ballsInPlay=[],particles=[],stars=[];
 let aim=Math.PI/2,score=0,balls=10,level=1,charIdx=0,best=+(localStorage.getItem('sb-best')||0);
 let bucketX=0,bucketDir=1,slowmo=1,shake=0,fever=false,shotScore=0,shotHits=0;
@@ -202,12 +206,12 @@ function physStep(b,dt){
 }
 function activatePower(p,b){
  const c=char();
- if(c.name==='SILVERBACK'){pyramidShots=5;msg('PYRAMID BUCKET — 5 shots',1800);}
- else if(c.name==='CIPHER'){guideShots=3;msg('SUPER GUIDE — 3 shots',1800);}
- else if(c.name==='McFLY'){ballsInPlay.push({x:p.x,y:p.y,vx:-b.vx*0.7||2,vy:-2,r:10,trail:[],age:0,t:0,hist:[],escapes:0,rollDir:0,rollT:0,fire:false,spooky:false,dead:false});msg('MULTIBALL!',1600);}
- else if(c.name==='YUGO'){b.spooky=true;msg('SPOOKY BALL armed',1600);}
- else if(c.name==='FOIL'){let n=0;for(const q of pegs)if(!q.hit&&Math.hypot(q.x-p.x,q.y-p.y)<95){lightPeg(q,b);n++;}msg('SPACE BLAST — '+n+' bugs',1800);}
- else if(c.name==='GLORYHOLE'){fireballNext=true;msg('FIREBALL next shot',1800);}
+ if(c.power==='Super Guide'){guideShots=3;msg('SUPER GUIDE — 3 shots',1800);}
+ else if(c.power==='Encore Hat'){pyramidShots=5;msg('ENCORE HAT — wide bucket, 5 shots',1800);}
+ else if(c.power==='Multiball'){ballsInPlay.push({x:p.x,y:p.y,vx:-b.vx*0.7||2,vy:-2,r:10,trail:[],age:0,t:0,hist:[],escapes:0,rollDir:0,rollT:0,fire:false,spooky:false,dead:false});msg('DOUBLE CHORUS!',1600);}
+ else if(c.power==='Spooky Encore'){b.spooky=true;msg('ONE MORE VERSE armed',1600);}
+ else if(c.power==='Neon Blast'){let n=0;for(const q of pegs)if(!q.hit&&Math.hypot(q.x-p.x,q.y-p.y)<95){lightPeg(q,b);n++;}msg('NEON BLAST — '+n+' bugs',1800);}
+ else if(c.power==='Fireball Encore'){fireballNext=true;msg('ENCORE FIREBALL next shot',1800);}
 }
 function lightPeg(p,b){
  if(p.hit)return;p.hit=true;p.glow=1;shotHits++;
@@ -216,7 +220,7 @@ function lightPeg(p,b){
  burst(p.x,p.y,p.type==='orange'?'#ff9d2e':p.type==='green'?'#7ee787':p.type==='purple'?'#c792ff':'#4db8ff',p.type==='orange'?22:11);
  if(p.type==='green')activatePower(p,b);
  if(p.type==='orange'&&orangeLeft()===0&&!fever){
-  fever=true;slowmo=0.25;shake=7;msg('EXTREME FEVER!',2600);
+  fever=true;slowmo=0.25;shake=7;msg('ENCORE FEVER!',2600);
  }
  /* shot-score free balls, scaled thresholds */
  while(freeGiven<freeAt.length&&shotScore>=freeAt[freeGiven]){freeGiven++;balls++;msg('Free ball — shot score!',1700);}
@@ -271,7 +275,7 @@ function step(dtF){
 function draw(t){
  ctx.save();
  if(shake>0.4)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
- if(window._bg&&window._bg.complete&&window._bg.naturalWidth){
+ const _bgIm=window._bgs&&window._bgs[(level-1)%5]; if(_bgIm&&_bgIm.complete&&_bgIm.naturalWidth){window._bg=_bgIm;
   const sc=Math.max(W/window._bg.naturalWidth,H/window._bg.naturalHeight);
   const bw2=window._bg.naturalWidth*sc,bh=window._bg.naturalHeight*sc;
   ctx.drawImage(window._bg,(W-bw2)/2,(H-bh)/2,bw2,bh);
@@ -288,10 +292,13 @@ function draw(t){
  ctx.fillStyle='#7a3c00';ctx.beginPath();ctx.arc(40,0,8,0,7);ctx.fill();ctx.restore();
  ctx.fillStyle='#3a1160';ctx.beginPath();ctx.arc(W/2,36,17,0,7);ctx.fill();
  ctx.strokeStyle='#ff9d2e';ctx.lineWidth=2.4;ctx.stroke();
- if(window._sb&&window._sb.complete&&window._sb.naturalWidth){
-  ctx.save();ctx.beginPath();ctx.arc(W/2,36,16,0,7);ctx.clip();
-  ctx.drawImage(window._sb,W/2-16,36-19,32,38);ctx.restore();
- }
+ ctx.save();ctx.beginPath();ctx.arc(W/2,36,16,0,7);ctx.clip();
+ ctx.fillStyle=char().hat?'#f2c48d':'#e8b08a';ctx.fillRect(W/2-16,20,32,32);
+ ctx.fillStyle='#2b1a12';ctx.beginPath();ctx.arc(W/2-5,34,2,0,7);ctx.arc(W/2+5,34,2,0,7);ctx.fill();
+ ctx.strokeStyle='#7a3c00';ctx.beginPath();ctx.arc(W/2,40,6,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
+ if(char().hat){ctx.fillStyle='#8a4b16';ctx.beginPath();ctx.ellipse(W/2,27,16,5,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(W/2,24,9,7,0,Math.PI,0);ctx.fill();}
+ else{ctx.strokeStyle='#333';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(W/2-11,28);ctx.lineTo(W/2-4,24);ctx.moveTo(W/2+11,28);ctx.lineTo(W/2+4,24);ctx.stroke();ctx.fillStyle='#ff5e8a';ctx.beginPath();ctx.arc(W/2,23,2.4,0,7);ctx.fill();}
+ ctx.restore();
  /* aim guide; Super Guide extends through first bounce */
  if(!ballsInPlay.length&&balls>0){
   const steps=guideShots>0?90:char().guide;
@@ -334,6 +341,9 @@ function draw(t){
    const fl=window._bugFlash[kind][p.bug];
    if(fl&&p.glow>0.03){ctx.globalAlpha=Math.min(1,p.glow)*0.85;ctx.drawImage(fl,-wdt/2,-hgt/2,wdt,hgt);}
    ctx.restore();ctx.globalAlpha=1;
+   /* tiny cowboy hat on every bug */ctx.save();ctx.translate(lx,ly-16);ctx.rotate(Math.sin(t*.0024+p.phase)*0.08);
+   ctx.fillStyle=p.type==='orange'?'#8a4b16':'#5b3418';ctx.beginPath();ctx.ellipse(0,0,15,4.5,0,0,7);ctx.fill();
+   ctx.beginPath();ctx.ellipse(0,-4,8,6,0,Math.PI,0);ctx.fill();ctx.fillStyle='#ffd75e';ctx.fillRect(-8,-3,16,2.5);ctx.restore();
   }else{
    ctx.fillStyle=p.type==='orange'?'#ff9d2e':p.type==='green'?'#7ee787':p.type==='purple'?'#c792ff':'#4db8ff';
    ctx.beginPath();ctx.arc(lx,ly,p.r,0,7);ctx.fill();
@@ -358,7 +368,7 @@ function draw(t){
   ctx.moveTo(bx-bw/2,by);ctx.lineTo(bx+bw/2,by);ctx.lineTo(bx+bw/2-14,by+36);ctx.lineTo(bx-bw/2+14,by+36);
   ctx.closePath();ctx.fill();ctx.shadowBlur=0;
   ctx.fillStyle='#7a3c00';ctx.font='900 11px Archivo';ctx.textAlign='center';
-  ctx.fillText(pyramidShots>0?'PYRAMID':'FREE BALL',bx,by+23);
+  ctx.fillText(pyramidShots>0?'ENCORE HAT':(char().hat?'COWBOY HAT':'FREE BALL'),bx,by+23);
  }
  /* balls */
  for(const b of ballsInPlay){
@@ -378,8 +388,8 @@ function draw(t){
  const dtF=draw._last?Math.min(2.5,Math.max(0.2,(now-draw._last)/16.667)):1;
  draw._last=now;step(dtF);requestAnimationFrame(draw);
 }
-window._sb=new Image();window._sb.src='silverback.webp';
-window._bg=new Image();window._bg.src='bg.webp';
+window._sb=null;
+window._bgs=BGS.map(src=>{const im=new Image();im.src=src;return im;});window._bg=window._bgs[0];
 window._bugs={blue:[],gold:[]};window._bugFlash={blue:[],gold:[]};
 for(const kind of['blue','gold'])for(let i=0;i<(kind==='blue'?6:4);i++){
  const im=new Image();im.src='bugs/'+kind+i+'.webp';window._bugs[kind][i]=im;
@@ -387,11 +397,11 @@ for(const kind of['blue','gold'])for(let i=0;i<(kind==='blue'?6:4);i++){
   const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-in';
   g.fillStyle='#fff6d8';g.fillRect(0,0,c.width,c.height);window._bugFlash[kind][i]=c;};
 }
-board();msg('Old silver. Gold teeth. Clear the gold bugs!',2800);
+board();msg('For my wife — clear the gold!',2800);document.getElementById('startBtn').onclick=()=>{document.getElementById('ded').style.display='none';msg(STAGES[0]+' · POSTY Super Guide',2400);};
 requestAnimationFrame(draw);
 /* test hook for headless playtest */
 window.__peggle={get pegs(){return pegs},get ballsInPlay(){return ballsInPlay},
  physStep,shoot,board,bucketW,setAimAngle:a=>{aim=a},get score(){return score},
  get balls(){return balls},get level(){return level},CHARS,
  setChar:i=>{charIdx=i;updateBar()},setLevel:l=>{level=l;board()}};
-</script><!-- peggle-v5-researched --></body></html>
+</script><!-- peggle-v6-for-my-wife --></body></html>
